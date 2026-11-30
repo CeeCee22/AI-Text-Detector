@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results</title>
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+</head>
+<body>
+    <main class="container">
+        <header>
+            <h1>AI Text Detector</h1>
+            <p>Your text analysis is complete.</p>
+        </header>
+
+        <section class="card results-card">
+            <h2>Analysis Results</h2>
+
+            <h3>Prediction</h3>
+            <p class="prediction">Likely {{"AI-Generated" if prediction == "AI" else "Human-Written"}}</p>
+
+            <div class="pie-chart" role="img"
+                 aria-label="AI and Human Likelihood"
+                 style="--ai-score: {{ai_score}}%;">
+                <div class="pie-center">
+                    <strong>{{ai_score}}%</strong>
+                    <span>AI Likelihood</span>
+                </div>
+            </div>
+
+            <div class="chart-legend">
+                <span><i class="legend-ai"></i> AI: {{ai_score}}%</span>
+                <span><i class="legend-human"></i>Human: {{human_score}}%</span>
+            </div>
+
+            <p class="disclaimer">These results are estimates and may be incorrect. They should not be treated as definitive proof of AI-generated content.</p>
+
+            <a href="{{url_for('home')}}" class="analyze-btn back-btn">Analyze Another Text</a>
+        </section>
+    </main>
+</body>
+</html>
