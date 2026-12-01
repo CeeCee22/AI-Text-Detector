@@ -206,3 +206,11 @@ input[type="file"] {
     text-align: center;
     text-decoration: none;
 }
+
+#word-count{
+    text-align: right;
+    font-size: 14px;
+    margin-top: 5px;
+    margin-bottom: 15px;
+    color: #888;
+}

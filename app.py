@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request
+from text_processing import clean_text
 import joblib
 
 app = Flask(__name__)
@@ -16,8 +17,9 @@ def home():
 @app.route("/results", methods=["POST"])
 def results():
 
-    #get text from user
-    text = request.form.get("text", "").strip()
+    # Retrieve and clean user-submitted text
+    text = request.form.get("text", "")
+    text = clean_text(text)
 
     if not text:
         return render_template(

@@ -26,6 +26,8 @@
                 <label for="textInput">Enter or paste your text below:</label>
                 <textarea id="textInput" name="text" placeholder="Paste your text here..."></textarea>
 
+                <p id="word-count">Word Count: 0</p>
+
                 <p class="divider">OR</p>
 
                 <div class="upload-box">
@@ -40,5 +42,23 @@
 
         <p class="disclaimer">AI detection is not always accurate. Results should not be treated as definitive proof.</p>
     </main>
+
+    <script>
+        const textInput = document.getElementById("textInput");
+        const wordCount = document.getElementById("word-count");
+
+        //update the word count
+        function updateWordCount() {
+            const text = textInput.value.trim();
+            const count = text === "" ? 0 : text.split(/\s+/).length;
+
+            wordCount.textContent = "Word count: " + count;
+        }
+
+        //update whenever the user changes the text
+        textInput.addEventListener("input", updateWordCount);
+
+        updateWordCount();
+    </script>
 </body>
 </html>

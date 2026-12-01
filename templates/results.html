@@ -24,8 +24,16 @@
                  aria-label="AI and Human Likelihood"
                  style="--ai-score: {{ai_score}}%;">
                 <div class="pie-center">
-                    <strong>{{ai_score}}%</strong>
-                    <span>AI Likelihood</span>
+                    <strong>{% if prediction == "Human" %}
+                                {{ human_score }}%
+                            {% else %}
+                                {{ ai_score }}%
+                            {% endif %}</strong>
+                    <span>{% if prediction == "Human" %}
+                            Human Likelihood
+                          {% else %}
+                            AI Likelihood
+                          {% endif %}</span>
                 </div>
             </div>
 
