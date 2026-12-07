@@ -1,5 +1,9 @@
 import pandas as pd
 import joblib
+import numpy as np
+from text_features import extract_features
+from sklearn.preprocessing import StandardScaler
+from scipy.sparse import hstack
 from text_processing import clean_text
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -286,19 +290,47 @@ X_train_tfidf = vectorizer.fit_transform(X_train)
 X_val_tfidf = vectorizer.transform(X_val)
 X_test_tfidf = vectorizer.transform(X_test)
 
+#extract additional features from training data
+X_train_features = np.array([
+    extract_features(text) for text in X_train
+])
 
-#display shape of transformed data
-print("Training TF-IDF shape:", X_train_tfidf.shape)
-print("Testing TF-IDF shape:", X_test_tfidf.shape)
+#extract additional features from validation data
+X_val_features = np.array([
+    extract_features(text) for text in X_val
+])
+
+#extract additional features from testing data
+X_test_features = np.array([
+    extract_features(text) for text in X_test
+])
+
+#standardize additional numerical features
+scaler = StandardScaler()
+
+X_train_features = scaler.fit_transform(X_train_features)
+X_val_features = scaler.transform(X_val_features)
+X_test_features = scaler.transform(X_test_features)
+
+#combine TF-IDF and additional numerical features
+X_train_combined = hstack([X_train_tfidf, X_train_features])
+X_val_combined = hstack([X_val_tfidf, X_val_features])
+X_test_combined = hstack([X_test_tfidf, X_test_features])
+
+
+#display shape of combined features
+print("Training combined shape:", X_train_combined.shape)
+print("Validation combined shape:", X_val_combined.shape)
+print("Testing combined shape:", X_test_combined.shape)
 
 #create and train Logistic Regression model
 model = LogisticRegression(max_iter=1000)
-model.fit(X_train_tfidf, y_train)
+model.fit(X_train_combined, y_train)
 
 print("Model training complete!")
 
 #get prediction probabilities for validation data
-val_probabilities = model.predict_proba(X_val_tfidf)
+val_probabilities = model.predict_proba(X_val_combined)
 
 ai_index = list(model.classes_).index("AI")
 
@@ -324,7 +356,7 @@ for threshold in [0.3, 0.4, 0.5, 0.6, 0.7]:
 
 
 #use training model to predict testing data
-y_pred = model.predict(X_test_tfidf)
+y_pred = model.predict(X_test_combined)
 
 #calculate accuracy
 accuracy = accuracy_score(y_test, y_pred)
@@ -341,4 +373,7 @@ joblib.dump(model, "model/ai_detector.pkl")
 #save trained TF-IDF vectorizer for Flask app
 joblib.dump(vectorizer, "model/tfidf_vectorizer.pkl")
 
-print("Model and vectorizer saved successfully!")
+#save trained feature scaler for Flask app
+joblib.dump(scaler, "model/feature_scaler.pkl")
+
+print("Model, vectorizer, and scaler saved successfully!")

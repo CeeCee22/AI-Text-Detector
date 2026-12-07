@@ -1,12 +1,17 @@
 from flask import Flask, render_template, request
 from text_processing import clean_text
 import joblib
+import numpy as np
+from text_processing import clean_text
+from text_features import extract_features
+from scipy.sparse import hstack
 
 app = Flask(__name__)
 
-#load trained model and TF-IDF vectorizer
+#load trained model, TF-IDF vectorizer, and scaler
 model = joblib.load("model/ai_detector.pkl")
 vectorizer = joblib.load("model/tfidf_vectorizer.pkl")
+scaler = joblib.load("model/feature_scaler.pkl")
 
 #display home page
 @app.route("/")
@@ -30,9 +35,17 @@ def results():
     #convert text to TF-IDF
     text_tfidf = vectorizer.transform([text])
 
-    prediction = model.predict(text_tfidf)[0]
+    #extract additional numerical features
+    text_features = np.array([extract_features(text)])
 
-    probabilities = model.predict_proba(text_tfidf)[0]
+    #standardize numerical features
+    text_features = scaler.transform(text_features)
+
+    #combine TF-IDF and numerical features
+    text_combined = hstack([text_tfidf, text_features])
+
+    prediction = model.predict(text_combined)[0]
+    probabilities = model.predict_proba(text_combined)[0]
 
     #find probability for each category
     ai_index = list(model.classes_).index("AI")
