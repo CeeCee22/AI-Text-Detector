@@ -21,7 +21,7 @@
                 <p class="error">{{error}}</p>
             {% endif %}
 
-            <form action="{{url_for('results')}}" method="POST">
+            <form action="{{url_for('results')}}" method="POST" enctype="multipart/form-data">
 
                 <label for="textInput">Enter or paste your text below:</label>
                 <textarea id="textInput" name="text" placeholder="Paste your text here..."></textarea>
@@ -32,8 +32,8 @@
 
                 <div class="upload-box">
                     <h3>Upload a Document</h3>
-                    <p>Supported formats: .txt and .docx</p>
-                    <input type="file" id="fileInput" accept=".txt,.docx">
+                    <p>Supported formats: .txt and .docx (Max: 5 MB)</p>
+                    <input type="file" id="fileInput" name="document" accept=".txt,.docx">
                 </div>
 
                 <button type="submit" class="analyze-btn back-btn">Analyze Text</button>

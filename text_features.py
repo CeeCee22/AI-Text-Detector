@@ -27,13 +27,10 @@ def extract_features(text):
     unique_words = set(word.lower() for word in words)
     vocabulary_diversity = len(unique_words) / len(words) if words else 0
 
-    #calculate average word length
     avg_word_length = np.mean([len(word) for word in words]) if words else 0
 
-    #count punctuation marks
     punctuation_count = len(re.findall(r"[.,!?;:]", text))
 
-    #calculate punctuation frequency
     punctuation_frequency = punctuation_count / len(words) if words else 0
 
     return [

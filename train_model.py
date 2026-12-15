@@ -1,6 +1,7 @@
 import pandas as pd
 import joblib
 import numpy as np
+import os
 from text_features import extract_features
 from sklearn.preprocessing import StandardScaler
 from scipy.sparse import hstack
@@ -16,11 +17,23 @@ from sklearn.metrics import accuracy_score, classification_report
 data = pd.read_csv("data/ai_human_dataset.csv")
 daigt_data = pd.read_csv("data/daigt_v2_dataset.csv")
 hc3_data = pd.read_json("data/hc3_reddit_dataset.jsonl", lines=True)
+raid_data = pd.read_csv("data/raid_dataset.csv")
 
-# Create a unique group ID for each question
+#display RAID dataset information
+print("\nRAID Dataset:")
+print("Total Samples:", len(raid_data))
+print(raid_data["Author"].value_counts())
+
+print("\nRAID Dataset Splits:")
+print(pd.crosstab(
+    raid_data["Split"],
+    raid_data["Author"]
+))
+
+#create a unique group ID for each question
 hc3_data["Group_ID"] = "hc3_" + hc3_data.index.astype(str)
 
-# Extract individual human-written answers
+#extract individual human-written answers
 hc3_human = hc3_data[["Group_ID", "human_answers"]].explode(
     "human_answers"
 )
@@ -36,10 +49,10 @@ hc3_ai = hc3_data[["Group_ID", "chatgpt_answers"]].explode(
 hc3_ai = hc3_ai.rename(columns={"chatgpt_answers": "Text"})
 hc3_ai["Author"] = "AI"
 
-# Combine human and AI answers
+#combine human and AI answers
 hc3_data = pd.concat([hc3_human, hc3_ai], ignore_index=True)
 
-# Remove missing values 
+#remove missing values 
 hc3_data = hc3_data.dropna(subset=["Text"])
 
 #clean text in HC3 dataset
@@ -50,20 +63,20 @@ hc3_data["Text"] = hc3_data["Text"].apply(clean_text)
 hc3_data = hc3_data[hc3_data["Text"] != ""]
 hc3_data = hc3_data.drop_duplicates(subset=["Text"])
 
-# Display dataset information
+#display dataset information
 print("HC3 total samples:", len(hc3_data))
 print(hc3_data["Author"].value_counts())
 
-# Calculate word counts for HC3 samples
+#calculate word counts for HC3 samples
 hc3_data["Word_Count"] = hc3_data["Text"].apply(
     lambda text: len(text.split())
 )
 
-# Display word count statistics
+#display word count statistics
 print("\nHC3 Word Count Statistics:")
 print(hc3_data.groupby("Author")["Word_Count"].describe())
 
-# Group HC3 samples by word count
+#group HC3 samples by word count
 hc3_data["Length_Group"] = pd.cut(
     hc3_data["Word_Count"],
     bins=[0, 50, 100, 200, 300, 500, float("inf")],
@@ -77,12 +90,12 @@ hc3_data["Length_Group"] = pd.cut(
     ]
 )
 
-# Display word count distribution
+#display word count distribution
 print("\nHC3 Word Count Distribution:")
 print(pd.crosstab(hc3_data["Length_Group"], hc3_data["Author"]))
 
 
-# Select sources for the educational training 
+#select sources for the educational training 
 allowed_sources = [
     "persuade_corpus",
     "chat_gpt_moth",
@@ -92,7 +105,7 @@ allowed_sources = [
     "radekgpt4"
 ]
 
-# Filter dataset to include only selected sources
+#filter dataset to include only selected sources
 daigt_data = daigt_data[
     daigt_data["source"].isin(allowed_sources)
 ]
@@ -125,19 +138,19 @@ daigt_data["Author"] = daigt_data["Author"].map({
 #remove missing values
 daigt_data = daigt_data.dropna()
 
-#clean text in DAIGT dataset
+
 daigt_data["Text"] = daigt_data["Text"].apply(clean_text)
 
 #remove empty and duplicate text
 daigt_data = daigt_data[daigt_data["Text"] != ""]
 daigt_data = daigt_data.drop_duplicates(subset=["Text"])
 
-#Randomly selects 5000 human-written samples
+#randomly selects 5000 human-written samples
 daigt_human = daigt_data[daigt_data["Author"] == "Human"].sample(
     n=5000, random_state=42
 )
 
-#Randomly selects 5000 AI-generated samples
+#randomly selects 5000 AI-generated samples
 daigt_ai = daigt_data[daigt_data["Author"] == "AI"].sample(
     n=5000, random_state=42
 )
@@ -160,6 +173,41 @@ data = data.dropna()
 data = data[data["Text"] != ""]
 data = data.drop_duplicates(subset=["Text"])
 
+#check for duplicate writing between RAID and existing datasets
+raid_duplicates = raid_data[
+    raid_data["Text"].isin(data["Text"])
+]
+
+#display cross-dataset duplicate information
+print("\nRAID Cross-Dataset Duplicates:")
+print("Duplicate Samples:", len(raid_duplicates))
+
+print("Affected Source Groups:",
+      raid_duplicates["Group_ID"].nunique())
+
+print("\nDuplicates by Domain:")
+print(raid_duplicates["Domain"].value_counts())
+
+#identify source groups containing duplicate writing
+duplicate_groups = raid_duplicates["Group_ID"].unique()
+
+#remove affected RAID source groups
+raid_data = raid_data[
+    ~raid_data["Group_ID"].isin(duplicate_groups)
+].copy()
+
+#display remaining RAID samples
+print("\nRemaining RAID Samples:", len(raid_data))
+
+print("\nRemaining RAID Authorship Distribution:")
+print(raid_data["Author"].value_counts())
+
+print("\nRemaining RAID Dataset Splits:")
+print(pd.crosstab(
+    raid_data["Split"],
+    raid_data["Author"]
+))
+
 #shuffle combined dataset
 data = data.sample(frac=1, random_state=42).reset_index(drop=True)
 
@@ -167,16 +215,16 @@ data = data.sample(frac=1, random_state=42).reset_index(drop=True)
 print("Total samples:", len(data))
 print(data["Author"].value_counts())
 
-# Calculate the word count for each text sample
+#calculate the word count for each text sample
 data["Word_Count"] = data["Text"].apply(
     lambda text: len(text.split())
 )
 
-# Display word count statistics for each classification
+#display word count statistics for each classification
 print("\nWord Count Statistics:")
 print(data.groupby("Author")["Word_Count"].describe())
 
-# Group text samples by word count
+#group text samples by word count
 data["Length_Group"] = pd.cut(
     data["Word_Count"],
     bins=[0, 50, 100, 200, 300, 500, float("inf")],
@@ -190,7 +238,7 @@ data["Length_Group"] = pd.cut(
     ]
 )
 
-# Display sample counts for each length group
+#display sample counts for each length group
 print("\nWord Count Distribution:")
 print(pd.crosstab(data["Length_Group"], data["Author"]))
 
@@ -225,6 +273,48 @@ train_index, val_index = next(
 val_data = train_data.iloc[val_index]
 train_data = train_data.iloc[train_index]
 
+#separate RAID samples using assigned dataset splits
+raid_train = raid_data[raid_data["Split"] == "train"]
+raid_val = raid_data[raid_data["Split"] == "validation"]
+raid_test = raid_data[raid_data["Split"] == "test"]
+
+#select necessary columns for training
+columns = ["Text", "Author", "Group_ID",
+           "Word_Count", "Length_Group", "Domain"]
+
+#combine existing training data with RAID training data
+train_data = pd.concat(
+    [train_data, raid_train[columns]],
+    ignore_index=True
+)
+
+#combine existing validation data with RAID validation data
+val_data = pd.concat(
+    [val_data, raid_val[columns]],
+    ignore_index=True
+)
+
+#combine existing testing data with RAID testing data
+test_data = pd.concat(
+    [test_data, raid_test[columns]],
+    ignore_index=True
+)
+
+#display updated dataset sizes
+print("\nDataset Sizes Before Training Balance:")
+print("Training Samples:", len(train_data))
+print("Validation Samples:", len(val_data))
+print("Testing Samples:", len(test_data))
+
+#temporarily separate RAID from training data
+raid_training = train_data[
+    train_data["Group_ID"].str.startswith("raid_")
+].copy()
+
+train_data = train_data[
+    ~train_data["Group_ID"].str.startswith("raid_")
+].copy()
+
 #store balanced training samples
 balanced_samples = []
 
@@ -247,8 +337,19 @@ for length_group, group in train_data.groupby(
         human_samples.sample(n=sample_count, random_state=42)
     )
 
-#combine and shuffle balanced training samples
-train_data = pd.concat(balanced_samples, ignore_index=True)
+#combine balanced training samples
+train_data = pd.concat(
+    balanced_samples,
+    ignore_index=True
+)
+
+#add RAID training samples back into training data
+train_data = pd.concat(
+    [train_data, raid_training],
+    ignore_index=True
+)
+
+#shuffle final training data
 train_data = train_data.sample(
     frac=1, random_state=42
 ).reset_index(drop=True)
@@ -280,6 +381,27 @@ assert not set(train_data["Group_ID"]) & set(val_data["Group_ID"])
 assert not set(val_data["Group_ID"]) & set(test_data["Group_ID"])
 
 print("No overlapping groups found!")
+
+#verify that identical writing doesn't overlap between datasets
+assert not set(train_data["Text"]) & set(test_data["Text"])
+assert not set(train_data["Text"]) & set(val_data["Text"])
+assert not set(val_data["Text"]) & set(test_data["Text"])
+
+print("No overlapping writing samples found!")
+
+#verify that all datasets contain valid authorship labels
+for dataset in [train_data, val_data, test_data]:
+    assert dataset["Author"].isin(["AI", "Human"]).all()
+
+print("All authorship labels are valid!")
+
+#verify that training data is balanced by authorship
+assert (
+    len(train_data[train_data["Author"] == "AI"]) ==
+    len(train_data[train_data["Author"] == "Human"])
+)
+
+print("Training authorship is balanced!")
 
 
 #convert text into numbers using TF-IDF
@@ -367,13 +489,75 @@ print("Model Accuracy: ", round(accuracy * 100, 2), "%")
 print("\nClassification Report:")
 print(classification_report(y_test, y_pred))
 
+#identify RAID and existing testing samples
+raid_mask = test_data["Group_ID"].str.startswith("raid_")
+existing_mask = ~raid_mask
+
+#evaluate performance on existing datasets
+existing_accuracy = accuracy_score(
+    y_test[existing_mask],
+    y_pred[existing_mask]
+)
+
+print("\nExisting Dataset Accuracy:",
+      round(existing_accuracy * 100, 2), "%")
+
+print("\nExisting Dataset Classification Report:")
+print(classification_report(
+    y_test[existing_mask],
+    y_pred[existing_mask]
+))
+
+#evaluate performance on RAID dataset
+raid_accuracy = accuracy_score(
+    y_test[raid_mask],
+    y_pred[raid_mask]
+)
+
+print("\nRAID Dataset Accuracy:",
+      round(raid_accuracy * 100, 2), "%")
+
+print("\nRAID Dataset Classification Report:")
+print(classification_report(
+    y_test[raid_mask],
+    y_pred[raid_mask]
+))
+
+#evaluate performance by RAID writing domain
+for domain in ["abstracts", "books", "reddit", "reviews"]:
+
+    #identify testing samples from the current domain
+    domain_mask = raid_mask & (test_data["Domain"] == domain)
+
+    #skip domains without testing samples
+    if not domain_mask.any():
+        continue
+
+    #calculate domain accuracy
+    domain_accuracy = accuracy_score(
+        y_test[domain_mask],
+        y_pred[domain_mask]
+    )
+
+    #display domain evaluation results
+    print(f"\n{domain.upper()} Accuracy:",
+          round(domain_accuracy * 100, 2), "%")
+
+    print(classification_report(
+        y_test[domain_mask],
+        y_pred[domain_mask]
+    ))
+
+#create Version 5 model folder if it doesn't exist
+os.makedirs("model/v5_local", exist_ok=True)
+
 #save trained classifier
-joblib.dump(model, "model/ai_detector.pkl")
+joblib.dump(model, "model/v5_local/ai_detector.pkl")
 
-#save trained TF-IDF vectorizer for Flask app
-joblib.dump(vectorizer, "model/tfidf_vectorizer.pkl")
+#save Version 5 TF-IDF vectorizer
+joblib.dump(vectorizer, "model/v5_local/tfidf_vectorizer.pkl")
 
-#save trained feature scaler for Flask app
-joblib.dump(scaler, "model/feature_scaler.pkl")
+#save Version 5 feature scaler
+joblib.dump(scaler, "model/v5_local/feature_scaler.pkl")
 
-print("Model, vectorizer, and scaler saved successfully!")
+print("Version 5 model, vectorizer, and scaler saved successfully!")

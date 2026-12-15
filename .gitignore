@@ -224,3 +224,16 @@ __marimo__/
 
 #Training datasets
 data/
+
+#ignore training datasets
+/data/
+
+#ignore older model files and backups
+/model/*
+
+#allow Version 5 model files
+!/model/v5_local/
+/model/v5_local/*
+!/model/v5_local/ai_detector.pkl
+!/model/v5_local/feature_scaler.pkl
+!/model/v5_local/tfidf_vectorizer.pkl
